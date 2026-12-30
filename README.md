@@ -1,56 +1,74 @@
 # GitHub Labeler
 
-Add or remove labels on the issue or pull request that triggered a GitHub Actions workflow. The action leaves other labels in place.
+GitHub Labeler adds or removes labels on the issue or pull request that triggered your workflow. It leaves all other labels in place.
 
-## Use the action
+## Label new issues for triage
 
-This example adds `discuss during sync` when someone opens or reopens an issue or pull request. It removes the label when someone closes it. Use a published version or its full commit SHA in both `uses` lines.
+Create a `needs triage` label in your repository. Save this workflow as `.github/workflows/triage.yml`. Use a published version or a full commit SHA in each `uses` line.
 
 ```yaml
-name: Label issues and pull requests
+name: Triage issues
+
 on:
   issues:
-    types: [opened, reopened, closed]
-  pull_request_target:
     types: [opened, reopened, closed]
 
 permissions:
   issues: write
-  pull-requests: write
 
 jobs:
-  label:
+  triage:
     runs-on: ubuntu-latest
     steps:
-      - uses: ponylang/github-labeler@0.0.0
+      - name: Add new and reopened issues to the triage queue
         if: github.event.action != 'closed'
+        uses: ponylang/github-labeler@0.0.0
         with:
-          add-labels: discuss during sync
-      - uses: ponylang/github-labeler@0.0.0
-        if: github.event.action == 'closed'
-        with:
-          remove-labels: discuss during sync
-```
+          add-labels: needs triage
 
-Use a Linux x86-64 runner with Docker. The action reads `repository.full_name` and either `issue.number` or `pull_request.number` from the event. This includes `issue_comment` and `pull_request_review` events. The token must have write access to the target. A review from a fork can run with a read-only token and no repository secrets. Keep untrusted pull request code out of jobs with write access. This action needs no checkout.
+      - name: Remove closed issues from the triage queue
+        if: github.event.action == 'closed'
+        uses: ponylang/github-labeler@0.0.0
+        with:
+          remove-labels: needs triage
+```
 
 ## Inputs
 
-| Input | Meaning |
+| Input | What to supply |
 | --- | --- |
-| `repo-token` | GitHub token. Defaults to `github.token`. |
-| `add-labels` | Comma-separated names to add, such as `documentation, help wanted`. |
-| `remove-labels` | Comma-separated names to remove. You cannot remove `.` or `..`. |
+| `add-labels` | One or more label names, separated by commas. |
+| `remove-labels` | One or more label names, separated by commas. You cannot remove `.` or `..`. |
+| `repo-token` | A GitHub token with permission to change labels. Defaults to `github.token`. |
 
-Supply at least one name. Use existing repository labels. The action trims surrounding whitespace and skips empty entries. Names cannot contain commas. The action ignores ASCII case when it checks for duplicates. If both lists contain a name, the action only removes that label.
+You can add and remove labels in the same step. For example, after triage you can mark an issue as ready for a contributor.
 
-The action adds labels in one request, then removes each label in turn. You can repeat a request. If GitHub returns 404 on removal, the action checks that it can read all the label assignments and that the label is absent. A failed step can leave changes in place. Check the labels before you retry.
+```yaml
+- uses: ponylang/github-labeler@0.0.0
+  with:
+    add-labels: documentation, help wanted
+    remove-labels: needs triage
+```
 
-## Replace andymckay/labeler
+Supply at least one existing label name. GitHub Labeler trims spaces around names and skips empty entries. A comma always separates names. The action ignores ASCII case when it checks for duplicates. If a name appears in both lists, the action only removes that label.
 
-For workflows that use only the inputs above, change the `uses` reference. Keep any explicit `repo-token` if you need the same permissions or event triggers. The old action compares names by exact spelling and writes the complete list of labels. GitHub Labeler changes only the requested assignments. It fails the step on an invalid event, an empty request or an API failure.
+## Events and permissions
 
-GitHub Labeler does not support project cards, `ignore-if-assigned` or `ignore-if-labeled`. Check for these before switching a workflow.
+Use a Linux x86-64 runner with Docker. The action reads the repository and issue or pull request number from the event. You do not need to check out the repository.
+
+| Event | Target | Token permission |
+| --- | --- | --- |
+| `issues` | Issue | `issues: write` |
+| `issue_comment` | Issue or pull request with the comment | `issues: write` or `pull-requests: write` for the target |
+| `pull_request`, `pull_request_target`, `pull_request_review` | Pull request | `pull-requests: write` |
+
+For pull requests from forks, GitHub can restrict the workflow token to read access and withhold repository secrets. If you use `pull_request_target`, keep untrusted pull request code out of the job that has write access.
+
+## Retries
+
+Adding a label that is already present or removing one that is absent succeeds. If GitHub returns 404 on removal, the action reads the label assignments to confirm that the label is absent.
+
+The action adds labels in one request and then removes them one at a time. If a request fails, the step fails and earlier changes can remain. Check the labels before you retry.
 
 ## Development
 
