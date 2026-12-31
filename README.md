@@ -4,7 +4,7 @@ GitHub Labeler adds or removes labels on the issue or pull request that triggere
 
 ## Label new issues for triage
 
-Create a `needs triage` label in your repository. Save this workflow as `.github/workflows/triage.yml`. Use a published version or a full commit SHA in each `uses` line.
+Create a `needs triage` label in your repository. Save this workflow as `.github/workflows/triage.yml`.
 
 ```yaml
 name: Triage issues
@@ -22,32 +22,37 @@ jobs:
     steps:
       - name: Add new and reopened issues to the triage queue
         if: github.event.action != 'closed'
-        uses: ponylang/github-labeler@0.1.0
-        with:
-          add-labels: needs triage
+        uses: docker://ghcr.io/ponylang/github-labeler:0.1.0
+        env:
+          LABELER_TOKEN: ${{ github.token }}
+          LABELER_ADD: needs triage
 
       - name: Remove closed issues from the triage queue
         if: github.event.action == 'closed'
-        uses: ponylang/github-labeler@0.1.0
-        with:
-          remove-labels: needs triage
+        uses: docker://ghcr.io/ponylang/github-labeler:0.1.0
+        env:
+          LABELER_TOKEN: ${{ github.token }}
+          LABELER_REMOVE: needs triage
 ```
 
 ## Inputs
 
-| Input | What to supply |
-| --- | --- |
-| `add-labels` | One or more label names, separated by commas. |
-| `remove-labels` | One or more label names, separated by commas. You cannot remove `.` or `..`. |
-| `repo-token` | A GitHub token with permission to change labels. Defaults to `github.token`. |
+When you use the Docker image directly, set `LABELER_TOKEN` and at least one of the two label variables under `env`. When you use the repository action, supply inputs under `with`.
+
+| Docker environment variable | Action input | What to supply |
+| --- | --- | --- |
+| `LABELER_ADD` | `add-labels` | One or more label names, separated by commas. |
+| `LABELER_REMOVE` | `remove-labels` | One or more label names, separated by commas. You cannot remove `.` or `..`. |
+| `LABELER_TOKEN` | `repo-token` | A GitHub token with permission to change labels. Only the repository action defaults to `github.token`. |
 
 You can add and remove labels in the same step. For example, after triage you can mark an issue as ready for a contributor.
 
 ```yaml
-- uses: ponylang/github-labeler@0.1.0
-  with:
-    add-labels: documentation, help wanted
-    remove-labels: needs triage
+- uses: docker://ghcr.io/ponylang/github-labeler:0.1.0
+  env:
+    LABELER_TOKEN: ${{ github.token }}
+    LABELER_ADD: documentation, help wanted
+    LABELER_REMOVE: needs triage
 ```
 
 Supply at least one existing label name. GitHub Labeler trims spaces around names and skips empty entries. A comma always separates names. The action ignores ASCII case when it checks for duplicates. If a name appears in both lists, the action only removes that label.
