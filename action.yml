@@ -15,5 +15,5 @@ runs:
     LABELER_ADD: ${{ inputs.add-labels }}
     LABELER_REMOVE: ${{ inputs.remove-labels }}
     LABELER_TOKEN: ${{ inputs.repo-token }}
-  image: docker://ghcr.io/ponylang/github-labeler:0.1.0
+  image: Dockerfile
   using: docker
