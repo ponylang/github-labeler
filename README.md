@@ -22,13 +22,13 @@ jobs:
     steps:
       - name: Add new and reopened issues to the triage queue
         if: github.event.action != 'closed'
-        uses: ponylang/github-labeler@0.0.0
+        uses: ponylang/github-labeler@0.1.0
         with:
           add-labels: needs triage
 
       - name: Remove closed issues from the triage queue
         if: github.event.action == 'closed'
-        uses: ponylang/github-labeler@0.0.0
+        uses: ponylang/github-labeler@0.1.0
         with:
           remove-labels: needs triage
 ```
@@ -44,7 +44,7 @@ jobs:
 You can add and remove labels in the same step. For example, after triage you can mark an issue as ready for a contributor.
 
 ```yaml
-- uses: ponylang/github-labeler@0.0.0
+- uses: ponylang/github-labeler@0.1.0
   with:
     add-labels: documentation, help wanted
     remove-labels: needs triage
