@@ -1,19 +1,19 @@
-name: GitHub Labeler
 description: Add or remove labels on the issue or pull request in a GitHub event.
 inputs:
-  repo-token:
-    description: GitHub token with permission to change labels on the target.
-    default: ${{ github.token }}
   add-labels:
+    default: ''
     description: Comma-separated label names to add.
-    default: ''
   remove-labels:
-    description: Comma-separated label names to remove. Removal takes precedence.
     default: ''
+    description: Comma-separated label names to remove. Removal takes precedence.
+  repo-token:
+    default: ${{ github.token }}
+    description: GitHub token with permission to change labels on the target.
+name: GitHub Labeler
 runs:
-  using: docker
-  image: Dockerfile
   env:
-    LABELER_TOKEN: ${{ inputs.repo-token }}
     LABELER_ADD: ${{ inputs.add-labels }}
     LABELER_REMOVE: ${{ inputs.remove-labels }}
+    LABELER_TOKEN: ${{ inputs.repo-token }}
+  image: docker://ghcr.io/ponylang/github-labeler:0.1.0
+  using: docker
